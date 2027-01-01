@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prime On Deck Overlay — Control & Calibration Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Header -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">P4+</div>
+          <div>
+            <h1>Prime On Deck Overlay</h1>
+            <p class="subtitle">Denon Prime 4+ StageLinQ • OBS Broadcast Suite</p>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <div id="connPill" class="conn-pill searching">
+            <span class="conn-dot"></span>
+            <span id="connText">Listening for Prime 4+ on UDP 51337…</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="segmented" role="group" aria-label="Source Mode">
+            <button id="modeLiveBtn" class="seg-btn active" type="button">Live StageLinQ</button>
+            <button id="modeSimBtn" class="seg-btn" type="button">Virtual Simulator</button>
+          </div>
+          <button id="retriggerBtn" class="btn btn-accent" type="button">Re-trigger Showcase</button>
+        </div>
+      </header>
+
+      <!-- OBS Browser Source Bar -->
+      <section class="obs-bar">
+        <div class="obs-bar-label">
+          <span class="badge-obs">OBS BROWSER SOURCE</span>
+          <span class="obs-hint">Recommended size: <code>1920 × 1080</code> (or <code>720 × 260</code>), transparent background</span>
+        </div>
+        <div class="obs-url-box">
+          <code id="obsUrlText">http://localhost:8090/overlay</code>
+          <button id="copyObsUrlBtn" class="btn btn-sm" type="button">Copy URL</button>
+          <a id="openOverlayLink" class="btn btn-sm btn-ghost" href="/overlay?preview=1" target="_blank" rel="noreferrer">Open Preview ↗</a>
+        </div>
+      </section>
+
+      <!-- Main Grid -->
+      <main class="dashboard-grid">
+        <!-- Left Column: Live Preview + 4-Deck Mixer -->
+        <div class="col-main">
+          <!-- Live Overlay Preview -->
+          <section class="panel preview-panel">
+            <div class="panel-head">
+              <div>
+                <h2>Live Overlay Preview</h2>
+                <p class="panel-sub">Real-time mirror of what OBS captures</p>
+              </div>
+              <div class="panel-head-actions">
+                <button id="demoBlendBtn" class="btn btn-sm btn-accent hidden" type="button">▶ Run DJ Blend Demo</button>
+              </div>
+            </div>
+            <div class="preview-frame-wrap">
+              <iframe id="overlayPreview" src="/overlay?preview=1" title="OBS Overlay Live Preview"></iframe>
+            </div>
+          </section>
+
+          <!-- 4-Deck Live Status & Virtual Simulator -->
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Prime 4+ Decks & Channel Faders</h2>
+                <p id="decksSubtitle" class="panel-sub">
+                  Active threshold line at <strong id="thresholdReadoutInline">80%</strong> — channel goes On-Air when playing & above threshold
+                </p>
+              </div>
+              <div class="crossfader-inline">
+                <span>Crossfader</span>
+                <span class="xf-side">A</span>
+                <input id="crossfaderSlider" type="range" min="0" max="100" value="50" />
+                <span class="xf-side">B</span>
+                <code id="crossfaderVal">50%</code>
+              </div>
+            </div>
+
+            <div id="decksGrid" class="decks-grid">
+              <!-- Populated dynamically for Decks 1..4 -->
+            </div>
+          </section>
+
+          <!-- Session Setlist & Export -->
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Session Setlist Log <span id="setlistCountBadge" class="tag">0 tracks</span></h2>
+                <p id="setlistSub" class="panel-sub">Auto-saved to <code>setlists/</code> whenever a track takes air</p>
+              </div>
+              <div class="panel-head-actions">
+                <input
+                  id="setTitleInput"
+                  class="input-text"
+                  type="text"
+                  placeholder="Set title (for SoundCloud)…"
+                  style="width: 185px; padding: 5px 9px; font-size: 12px"
+                />
+                <button id="clearSetlistBtn" class="btn btn-sm btn-danger" type="button">Clear / Reset Tracklist</button>
+              </div>
+            </div>
+            <div class="export-bar">
+              <span class="export-label">Export Tracklist:</span>
+              <a id="exportMixcloudLink" class="btn btn-sm btn-accent" href="/api/setlist/export?format=mixcloud" download>Mixcloud</a>
+              <a id="exportYoutubeLink" class="btn btn-sm btn-accent" href="/api/setlist/export?format=youtube" download>YouTube</a>
+              <a id="exportSoundcloudLink" class="btn btn-sm btn-accent" href="/api/setlist/export?format=soundcloud" download>SoundCloud</a>
+              <span class="export-sep"></span>
+              <a class="btn btn-sm btn-ghost" href="/api/setlist/export?format=txt" download>TXT</a>
+              <a class="btn btn-sm btn-ghost" href="/api/setlist/export?format=json" download>JSON</a>
+              <a class="btn btn-sm btn-ghost" href="/api/setlist/export?format=csv" download>CSV</a>
+            </div>
+            <div id="setlistBody" class="setlist-list">
+              <div class="empty-state">No tracks broadcasted yet. Raise a playing deck above 80% to log your setlist.</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Column: Appearance, Calibration & StageLinQ Inspector -->
+        <aside class="col-side">
+          <!-- Appearance & Choreography -->
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Theme & Choreography</h2>
+                <p class="panel-sub">Updates OBS instantly without refresh</p>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">Visual Theme</label>
+              <div class="theme-picker" id="themePicker">
+                <button class="theme-card" data-theme="glass" type="button">
+                  <span class="theme-swatch swatch-glass"></span>
+                  <strong>Glass</strong>
+                  <small>Dynamic Glow</small>
+                </button>
+                <button class="theme-card" data-theme="minimal" type="button">
+                  <span class="theme-swatch swatch-minimal"></span>
+                  <strong>Minimal</strong>
+                  <small>Broadcast Bar</small>
+                </button>
+                <button class="theme-card" data-theme="vinyl" type="button">
+                  <span class="theme-swatch swatch-vinyl"></span>
+                  <strong>Vinyl</strong>
+                  <small>Spinning Club</small>
+                </button>
+                <button class="theme-card" data-theme="cyber" type="button">
+                  <span class="theme-swatch swatch-cyber"></span>
+                  <strong>Cyber</strong>
+                  <small>Circuit HUD</small>
+                </button>
+                <button class="theme-card" data-theme="cassette" type="button">
+                  <span class="theme-swatch swatch-cassette"></span>
+                  <strong>Cassette</strong>
+                  <small>Clear Tape</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="layoutSelect">Card Choreography</label>
+              <select id="layoutSelect" class="input-select">
+                <option value="showcase-to-compact">Showcase → Shrink to Compact (Recommended)</option>
+                <option value="showcase">Always Large Showcase</option>
+                <option value="compact">Always Compact Bar</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <div class="slider-head">
+                <label class="control-label" for="showcaseDurationSlider">Showcase Hold Time</label>
+                <code id="showcaseDurationVal">10s</code>
+              </div>
+              <input id="showcaseDurationSlider" type="range" min="3" max="30" step="1" value="10" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-group">
+                <label class="control-label" for="alignSelect">Screen Position</label>
+                <select id="alignSelect" class="input-select">
+                  <option value="bottom-left">Bottom Left</option>
+                  <option value="bottom-center">Bottom Center</option>
+                  <option value="bottom-right">Bottom Right</option>
+                  <option value="top-left">Top Left</option>
+                  <option value="top-right">Top Right</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <div class="slider-head">
+                  <label class="control-label" for="scaleSlider">Scale</label>
+                  <code id="scaleVal">100%</code>
+                </div>
+                <input id="scaleSlider" type="range" min="65" max="150" step="5" value="100" />
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="slider-head">
+                <label class="control-label" for="opacitySlider">Background Opacity</label>
+                <code id="opacityVal">78%</code>
+              </div>
+              <input id="opacitySlider" type="range" min="0" max="100" step="1" value="78" />
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="control-group">
+              <label class="control-label">Optional Extra Pills (Off by Default)</label>
+              <div class="toggles-grid">
+                <label class="toggle-item"><input id="chkShowBpm" type="checkbox" /> <span>BPM Pill</span></label>
+                <label class="toggle-item"><input id="chkShowKey" type="checkbox" /> <span>Musical Key</span></label>
+                <label class="toggle-item"><input id="chkShowGenre" type="checkbox" /> <span>Genre Pill</span></label>
+                <label class="toggle-item"><input id="chkShowProgress" type="checkbox" /> <span>Progress Bar</span></label>
+                <label class="toggle-item"><input id="chkShowDeck" type="checkbox" /> <span>Deck Badge</span></label>
+                <label class="toggle-item"><input id="chkShowHistory" type="checkbox" /> <span>Track History (5)</span></label>
+                <label class="toggle-item"><input id="chkBeatPulse" type="checkbox" /> <span>Beat Pulse</span></label>
+                <label class="toggle-item"><input id="chkAutoHide" type="checkbox" /> <span>Auto-Hide Idle</span></label>
+              </div>
+            </div>
+          </section>
+
+          <!-- On-Air Fader Calibration -->
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>On-Air Fader Rules</h2>
+                <p class="panel-sub">Calibrate channel fader detection for live mixing</p>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="slider-head">
+                <label class="control-label" for="thresholdSlider">Trigger Fader Threshold</label>
+                <code id="thresholdVal">80%</code>
+              </div>
+              <input id="thresholdSlider" type="range" min="40" max="100" step="1" value="80" />
+              <small class="field-hint">Hysteresis release automatically sits 15% below trigger to prevent flicker.</small>
+            </div>
+
+            <div class="control-group">
+              <div class="slider-head">
+                <label class="control-label" for="switchDelaySlider">Switch Debounce Delay</label>
+                <code id="switchDelayVal">1.5s</code>
+              </div>
+              <input id="switchDelaySlider" type="range" min="0" max="5000" step="250" value="1500" />
+            </div>
+
+            <div class="control-group">
+              <div class="slider-head">
+                <label class="control-label" for="hideDelaySlider">Idle Hide Grace Period</label>
+                <code id="hideDelayVal">4.0s</code>
+              </div>
+              <input id="hideDelaySlider" type="range" min="0" max="15000" step="500" value="4000" />
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="multiDeckSelect">When 2+ Decks Are Above Threshold</label>
+              <select id="multiDeckSelect" class="input-select">
+                <option value="newest">Show Newly Raised Deck (Incoming Blend)</option>
+                <option value="highest">Show Highest Fader Deck</option>
+                <option value="master">Prefer Engine Master Deck</option>
+              </select>
+            </div>
+
+            <div class="toggles-stack">
+              <label class="toggle-item"><input id="chkRequirePlaying" type="checkbox" /> <span>Require Deck Playing (ignore paused decks)</span></label>
+              <label class="toggle-item"><input id="chkCrossfader" type="checkbox" /> <span>Factor in Crossfader Assignment (A/B)</span></label>
+              <label class="toggle-item"><input id="chkOnlineFallback" type="checkbox" /> <span>Online Fallback (iTunes + MusicBrainz for streaming/missing tags)</span></label>
+            </div>
+          </section>
+
+          <!-- Engine Databases & StageLinQ Diagnostics -->
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>StageLinQ & Engine Databases</h2>
+                <p class="panel-sub">Verify live Prime 4+ drives and StateMap paths</p>
+              </div>
+            </div>
+
+            <div id="dbList" class="db-list">
+              <div class="empty-state-sm">No Engine DJ databases downloaded yet.</div>
+            </div>
+
+            <details class="debug-details">
+              <summary>Live Raw StateMap Inspector (<span id="debugCount">0</span> paths)</summary>
+              <input id="debugFilter" class="input-text" type="text" placeholder="Filter paths (e.g. fader, Deck1, Track)…" />
+              <div id="debugTable" class="debug-table"></div>
+            </details>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="/src/dashboard-main.ts"></script>
+  </body>
+</html>

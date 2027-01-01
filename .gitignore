@@ -1,0 +1,7 @@
+node_modules/
+dist/
+cache/
+setlists/
+config.json
+*.log
+.DS_Store
