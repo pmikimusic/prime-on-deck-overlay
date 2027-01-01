@@ -46,7 +46,7 @@ When running the packaged `.exe`, user settings, cover art cache, and exported s
 ## Quick Start (From Source)
 
 ```powershell
-cd "g:\My Codes\StageLinq\prime-overlay"
+cd "c:\workfolder\prime-overlay"
 npm.cmd run build
 npm.cmd start
 ```
